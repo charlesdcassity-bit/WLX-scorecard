@@ -100,17 +100,15 @@
 
   function thisMonth(d,cfg,m){
     var c=card(m.label+' so far');
-    if(!d.parked){
+    if(d.flat){flatThis(d,cfg,m,c);return}
       c.appendChild(el('div','big '+tone(m.earned),money(m.earned)));
       c.appendChild(rich('div','sub',['Per-mile bonus. Tracking to about ',[money(m.projected),m.projected],' for the full month if you keep this pace.']));
-    }
     var rows=[['Safety score',m.score.toFixed(1)]];
     if(m.change!==null&&m.change!==undefined)rows.push(['Change vs last month',signed(m.change)]);
-    if(!d.parked)rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)]);
+    rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)]);
     rows.push(['APU truck idle time',idleText(m)]);
-    if(!d.parked)rows.push(['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Your bonus rate',cents(m.cpm)+' per mile',tone(m.cpm)],['Paid miles so far',m.paid_miles.toLocaleString()]);
+    rows.push(['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Your bonus rate',cents(m.cpm)+' per mile',tone(m.cpm)],['Paid miles so far',m.paid_miles.toLocaleString()]);
     addRows(c,rows);
-    if(d.parked)return;
     var ns=nextSafety(d.tiers.safety,m.score),tip=el('div','tip'),lines=[];
     if(ns){lines.push(['Safety: you need '+(ns[0]-m.score).toFixed(1)+' more points to reach the ',[cents(ns[1])+' per mile',ns[1]],' rate (score '+ns[0]+').'])}
     else{lines.push('Safety: you are at the top rate. Keep it clean.')}
@@ -120,7 +118,23 @@
     }else{lines.push('Idle: you are in the top tier. Keep idle under 10 hrs per 1,000 miles.')}
     lines.forEach(function(t){tip.appendChild(rich('div',null,[].concat(t)))});
     c.appendChild(tip);
+    streakCard(d,cfg,m);
+  }
 
+  function flatThis(d,cfg,m,c){
+    c.appendChild(el('div','big '+tone(m.earned),money(m.earned)));
+    c.appendChild(el('div','sub','Flat monthly safety bonus at your score so far. It does not depend on your miles.'));
+    var rows=[['Safety score',m.score.toFixed(1)]];
+    if(m.change!==null&&m.change!==undefined)rows.push(['Change vs last month',signed(m.change)]);
+    addRows(c,rows);
+    var ns=nextSafety(d.flat_tiers,m.score),tip=el('div','tip');
+    if(ns)tip.appendChild(rich('div',null,['You need '+(ns[0]-m.score).toFixed(1)+' more points to reach ',[money(ns[1]),ns[1]],' (score '+ns[0]+').']));
+    else tip.appendChild(el('div',null,'You are at the top amount. Keep it clean.'));
+    c.appendChild(tip);
+    streakCard(d,cfg,m);
+  }
+
+  function streakCard(d,cfg,m){
     var s=m.streak;
     if(!s)return;
     var k=card('Clean-streak bonus');
@@ -132,17 +146,11 @@
 
   function lastMonth(d,cfg,m){
     var l=card(m.label+' result');
-    if(d.parked){
-      var pr=[['Safety score',m.score.toFixed(1)]];
-      if(m.change!==null)pr.push(['Change vs the month before',signed(m.change)]);
-      pr.push(['APU truck idle time',idleText(m)]);
-      addRows(l,pr);return;
-    }
     l.appendChild(el('div','big '+tone(m.total),money(m.total)));
     var p=el('div','sub');p.appendChild(el('span','tag '+(m.total>0?'ok':'bad'),m.total>0?'You would have earned a bonus':'No bonus this month'));l.appendChild(p);
-    var rows=[['Per-mile bonus',money(m.bonus),tone(m.bonus)],['Clean-streak bonus',money(m.streak_bonus),tone(m.streak_bonus)],['Most improved bonus',money(m.improved_bonus),tone(m.improved_bonus)],['Safety score',m.score.toFixed(1)]];
+    var rows=[[d.flat?'Flat safety bonus':'Per-mile bonus',money(m.bonus),tone(m.bonus)],['Clean-streak bonus',money(m.streak_bonus),tone(m.streak_bonus)],['Most improved bonus',money(m.improved_bonus),tone(m.improved_bonus)],['Safety score',m.score.toFixed(1)]];
     if(m.change!==null)rows.push(['Change vs the month before',signed(m.change)]);
-    rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)],['APU truck idle time',idleText(m)],['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Paid miles',m.paid_miles.toLocaleString()]);
+    if(!d.flat)rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)],['APU truck idle time',idleText(m)],['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Paid miles',m.paid_miles.toLocaleString()]);
     addRows(l,rows);
     if(m.streak_blocked&&m.streak&&m.streak.earned)l.appendChild(el('div','tip','Your clean weeks do not count toward the bonus this month. Talk with your manager.'));
     if(m.improved){
@@ -164,7 +172,6 @@
     if(cfg.shadow!==false){
       app.appendChild(el('div','banner','Practice run: this is what you would have earned. Scores do not affect pay in 2026.'));
     }
-    if(d.parked)app.appendChild(el('div','banner','A bonus plan for local driving has not been set up yet. Your safety numbers are below.'));
     var tm=d.this_month,lm=d.last_month;
     if(tm)thisMonth(d,cfg,tm);
     if(lm)lastMonth(d,cfg,lm);
@@ -184,15 +191,24 @@
     ev.appendChild(tabs);ev.appendChild(list);
     if(months.length)show(0);
     var gen=el('div');gen.style.marginTop='10px';
-    gen.appendChild(disputeLink('Something else is wrong with my numbers',d,cfg,'my miles, idle time or score'));
+    gen.appendChild(disputeLink('Something else is wrong with my numbers',d,cfg,d.flat?'my score or driving days':'my miles, idle time or score'));
     ev.appendChild(gen);
     if(!cfg.dispute_sms&&!cfg.dispute_email){ev.appendChild(el('div','tip','To dispute, tell your dispatcher or call the office and give them the date and event.'))}
 
-    if(!d.parked){
+    {
       var how=card('How the bonus works');
       var dt=document.createElement('details');dt.open=true;
       dt.appendChild(el('summary',null,'Three ways to earn'));
       var ul=el('div');ul.style.marginTop='8px';
+      if(d.flat){
+        ul.appendChild(el('p',null,'1. Flat monthly safety bonus. Your safety score for the month sets the amount:'));
+        var tf=document.createElement('table');
+        d.flat_tiers.forEach(function(t,i,arr){var tr=document.createElement('tr');var hi=i+1<arr.length?' to '+(arr[i+1][0]-0.1).toFixed(1):' and up';tr.appendChild(el('td',null,'Score '+t[0]+hi));tr.appendChild(el('td',tone(t[1]),money(t[1])));tf.appendChild(tr)});
+        ul.appendChild(tf);
+        ul.appendChild(rich('p',null,['2. Clean streak: ',[money(100),100],' for 4 clean weeks in a row in one month. A clean week is Monday to Sunday with no counted events and at least '+d.flat_days+' days of driving.']));
+        ul.appendChild(rich('p',null,['3. Most improved: ',[money(100),100],' to one driver a month with the biggest score gain over the month before. You need a score of 94 or higher.']));
+        ul.appendChild(el('p','sub','Your bonus does not depend on how many miles you are dispatched. There is no idle rule for you. Events your fleet manager dismissed in Motive are not counted.'));
+      }else{
       ul.appendChild(el('p',null,'1. Per-mile bonus. Your safety score for the month sets a per-mile rate:'));
       var t1=document.createElement('table');
       d.tiers.safety.forEach(function(t,i,arr){var tr=document.createElement('tr');var hi=i+1<arr.length?' to '+(arr[i+1][0]-0.1).toFixed(1):' and up';tr.appendChild(el('td',null,'Score '+t[0]+hi));tr.appendChild(el('td',tone(t[1]),cents(t[1])+' per mile'));t1.appendChild(tr)});
@@ -204,6 +220,7 @@
       ul.appendChild(rich('p',null,['2. Clean streak: ',[money(100),100],' for 4 clean weeks in a row in one month. A clean week is Monday to Sunday with no counted events and at least 1,000 miles.']));
       ul.appendChild(rich('p',null,['3. Most improved: ',[money(100),100],' to one driver a month with the biggest score gain over the month before. You need 2,000 miles in both months and a score of 94 or higher.']));
       ul.appendChild(el('p','sub','Your per-mile bonus is your final rate times the miles you were paid for in the month. Events your fleet manager dismissed in Motive are not counted.'));
+      }
       dt.appendChild(ul);how.appendChild(dt);
     }
 

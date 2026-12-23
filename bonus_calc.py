@@ -7,7 +7,9 @@ WORK_DIR holds Motive results saved as files (any names), plus:
         each full month needed (M-1, M), current month to date, and each
         Monday-Sunday week whose Sunday is in M or in the current month up to AS_OF
   paid_miles.json             McLeod result (columns/rows) with payee_id, mo (month number), pay_miles
-Camera, speeding and idle result files are recognised by their top-level key.
+Camera, speeding, idle and driving-period result files are recognised by their top-level key.
+Driving periods are needed for flat-bonus (local) drivers, from the Monday of M's first week
+through AS_OF (Motive allows at most 30 days per query).
 M is --month, default the month before AS_OF. Events are needed from the first of M-1
 (or the Monday of M's first week, if earlier) through AS_OF; idle for M and current month.
 """
@@ -26,7 +28,11 @@ TIERS = {"safety": [[0, 0], [94, 0.5], [97, 1.0]], "idle": [[0, 1], [10.01, 0.5]
 OWNER_OPS = {"CHEDA", "MONDA", "HOCJO", "IRZMA", "BAIRO", "SMITR2", "SMITR3", "HULWI", "HULWIL2"}
 EXCLUDE = OWNER_OPS | {"CALLI"}
 APU_PREFIX = "660"  # only idle in APU trucks (unit numbers starting 660) counts
-PARKED = {"WEHDA"}  # local driver, not paid per mile: show numbers, no money
+# Local driver, paid per trip: flat monthly amount by safety tier, nothing tied to miles dispatched,
+# no idle rule, clean week = no events and FLAT_DAYS+ driving days, no 2,000-mile minimum.
+FLAT = {"WEHDA"}
+FLAT_TIERS = [[0, 0], [94, 20], [97, 40]]
+FLAT_DAYS = 3
 SITE = "https://charlesdcassity-bit.github.io/WLX-scorecard/"
 STREAK_PAY = IMPROVED_PAY = 100.0
 
@@ -45,20 +51,20 @@ def last_day(d): return d.replace(day=calendar.monthrange(d.year, d.month)[1])
 def code(s): return (s or "").upper()
 def local(ts): return dt.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(TZ)
 
-events, idle_raw, pages = {}, {}, collections.defaultdict(list)
+events, idle_raw, drive_raw, pages = {}, {}, {}, collections.defaultdict(list)
 for path in glob.glob(os.path.join(work, "*")):
     if os.path.basename(path).startswith(("summary_", "paid_miles", "idle_hours")):
         continue
     with open(path, encoding="utf-8") as f:
         d = json.load(f)
-    for key in ("driver_performance_events", "speeding_events", "idle_events"):
+    for key in ("driver_performance_events", "speeding_events", "idle_events", "driving_periods"):
         if key not in d:
             continue
         total = (d.get("pagination") or d).get("total")
         rows = [r[key[:-1]] for r in d[key]]
         pages[key].append((total, path, [r["id"] for r in rows]))
         for e in rows:
-            (idle_raw if key == "idle_events" else events).__setitem__((key, e["id"]), e)
+            {"idle_events": idle_raw, "driving_periods": drive_raw}.get(key, events).__setitem__((key, e["id"]), e)
 for key, items in pages.items():  # every query must have been paged to the end
     by_total = collections.defaultdict(set)
     for total, _, ids in items:
@@ -102,6 +108,12 @@ if os.path.exists(OVERRIDE):
     with open(OVERRIDE, encoding="utf-8") as f:
         idle = collections.Counter({(c, dt.date.fromisoformat(m + "-01")): h
                                     for c, v in json.load(f).items() for m, h in v.items()})
+
+drive_days = collections.defaultdict(set)  # driver -> local dates with driving
+for e in drive_raw.values():
+    c = code((e.get("driver") or {}).get("driver_company_id"))
+    if c and e.get("type") == "driving":
+        drive_days[c].add(local(e["start_time"]).date())
 
 names = {}
 def miles(a, b):
@@ -161,6 +173,11 @@ def public(ev):
     return [{k: e[k] for k in ("date", "time", "type", "place", "sev")} for e in ev]
 
 def rates(c, month, s):
+    if c in FLAT:
+        amount = [amt for floor, amt in FLAT_TIERS if s["score"] >= floor][-1]
+        return {"score": s["score"], "flat_amount": amount, "paid_miles": int(round(paid[c, month.month])),
+                "idle_per_1k": round(idle[c, month] * 1000 / s["miles"], 1), "idle_share": 1, "safety_cpm": 0, "cpm": 0,
+                "idle_hours": round(idle[c, month], 1), "counts": s["counts"], "events": public(s["events"])}, amount
     hrs = idle[c, month]
     per_k = hrs * 1000 / s["miles"]
     safety = 1.0 if s["score"] >= 97 else 0.5 if s["score"] >= 94 else 0
@@ -175,14 +192,16 @@ def streak(c, month):
     note, broke = "", []
     for a, b in weeks(month):
         ev, mi = events_in(c, a, b), week_miles[(a, b)][c]
-        if not ev and mi >= 1000:
+        days = len([x for x in drive_days[c] if a <= x <= b])
+        if not ev and (days >= FLAT_DAYS if c in FLAT else mi >= 1000):
             run += 1
             best = max(best, run)
         else:
             run = 0
             broke = public(ev)
             label = "Week of %s to %s" % (a.strftime("%b %d"), b.strftime("%b %d"))
-            note = label + (": counted events" if ev else ": only %d miles (1,000 needed)" % round(mi))
+            note = label + (": counted events" if ev else ": drove %d days (%d needed)" % (days, FLAT_DAYS) if c in FLAT
+                             else ": only %d miles (1,000 needed)" % round(mi))
     return {"n": min(run, 4), "of": 4, "earned": best >= 4, "note": note if run < 4 else "", "broke": broke if run < 4 else []}
 
 codes = sorted(c for c in {code(k[0]) for k in paid} if c not in EXCLUDE and paid[c, M.month] + paid[c, CUR.month] > 0)
@@ -193,8 +212,10 @@ for c in codes:
 codes = [c for c in codes if c in names]
 S = {c: {mm: stats(c, mm) for mm in (PREV, M, CUR)} for c in codes}
 
-both = [c for c in codes if c not in PARKED and S[c][PREV] and S[c][M]
-        and S[c][PREV]["miles"] >= 2000 and S[c][M]["miles"] >= 2000]
+if FLAT & set(codes) and not pages["driving_periods"]:
+    sys.exit("Missing driving_periods")
+both = [c for c in codes if S[c][PREV] and S[c][M]
+        and (c in FLAT or (S[c][PREV]["miles"] >= 2000 and S[c][M]["miles"] >= 2000))]
 change = {c: round(S[c][M]["score"] - S[c][PREV]["score"], 1) for c in both}
 drops = [c for c in both if change[c] < 0]
 decliner = min(drops, key=lambda c: (change[c], S[c][M]["score"])) if drops else None
@@ -210,9 +231,9 @@ for c in codes:
     if not S[c][M] and not S[c][CUR]:
         flags.append("%s has no Motive miles" % c)
         continue
-    parked = c in PARKED
+    flat_driver = c in FLAT
     d = {"name": names[c], "as_of": as_of.isoformat(), "updated": dt.datetime.now(TZ).date().isoformat(),
-         "scoreboard_url": SITE, "tiers": TIERS, "parked": parked}
+         "scoreboard_url": SITE, "tiers": TIERS, "flat": flat_driver, "flat_tiers": FLAT_TIERS, "flat_days": FLAT_DAYS}
     for month, slot in ((M, "last_month"), (CUR, "this_month")):
         s = S[c][month]
         if not s:
@@ -220,10 +241,10 @@ for c in codes:
             continue
         r, amount = rates(c, month, s)
         r["label"] = month.strftime("%B %Y")
-        amount = 0 if parked else round(amount, 2)
-        r["streak"] = None if parked else streak(c, month)
+        amount = round(amount, 2)
+        r["streak"] = streak(c, month)
         if slot == "last_month":
-            st = 0 if parked or c == decliner or not r["streak"]["earned"] else STREAK_PAY
+            st = 0 if c == decliner or not r["streak"]["earned"] else STREAK_PAY
             imp = IMPROVED_PAY if c == winner else 0
             r.update(bonus=round(amount, 2), streak_bonus=st, improved_bonus=imp, total=round(amount + st + imp, 2),
                      improved=c == winner, change=change.get(c),
@@ -234,31 +255,31 @@ for c in codes:
             r["streak_blocked"] = c == decliner
             for kind, amt in (("MILE", r["bonus"]), ("STREAK", st), ("IMPROVED", imp)):
                 if amt > 0:
-                    payroll.append([M.strftime("%B %Y"), d["name"], c, {"MILE": "Per-mile safety bonus", "STREAK": "Clean streak", "IMPROVED": "Most improved"}[kind], "%.2f" % amt])
+                    payroll.append([M.strftime("%B %Y"), d["name"], c, {"MILE": "Flat monthly safety bonus" if flat_driver else "Per-mile safety bonus", "STREAK": "Clean streak", "IMPROVED": "Most improved"}[kind], "%.2f" % amt])
             diff = abs(r["paid_miles"] - s["miles"]) > 0.15 * s["miles"]
             flag = []
-            if parked: flag.append("Local driver: no bonus calculated.")
+            if flat_driver: flag.append("Local driver: flat monthly amount, not per mile.")
             if diff: flag.append("Paid miles (%d) differ from Motive miles (%d) by more than 15%%." % (r["paid_miles"], s["miles"]))
             if c == decliner: flag.append("Biggest decline (%.1f points): coaching conversation and 30-day plan." % change[c])
-            if not parked and any(abs(r["idle_per_1k"] - cut) <= 0.2 for cut in (10, 20)):
+            if not flat_driver and any(abs(r["idle_per_1k"] - cut) <= 0.2 for cut in (10, 20)):
                 flag.append("Idle is within 0.2 of the %d hrs per 1,000 mi cutoff. Check before paying." % round(r["idle_per_1k"], -1))
-            if r["idle_hours"] == 0: flag.append("No idle counted in an APU truck.")
+            if not flat_driver and r["idle_hours"] == 0: flag.append("No idle counted in an APU truck.")
             if c == winner: flag.append("Most improved (+%.1f points)." % change[c])
             if st: flag.append("Clean streak winner.")
             last_rows.append({"mcleod_id": c, "driver": d["name"], "paid_miles": r["paid_miles"], "motive_miles": int(round(s["miles"])),
                 "score": r["score"], "idle_per_1k": r["idle_per_1k"], "safety_rate_cpm": r["safety_cpm"],
-                "idle_share_pct": int(r["idle_share"] * 100), "bonus_rate_cpm": 0 if parked else r["cpm"],
+                "idle_share_pct": int(r["idle_share"] * 100), "bonus_rate_cpm": r["cpm"], "base_label": "Flat monthly safety bonus" if flat_driver else "Per-mile safety bonus",
                 "mile_bonus_usd": "%.2f" % r["bonus"], "streak_usd": "%.2f" % st, "improved_usd": "%.2f" % imp,
                 "bonus_usd": "%.2f" % r["total"], **s["counts"], "flag": " ".join(flag)})
         else:
             elapsed = as_of.day
             prev = S[c][M]
             r.update(through=as_of.strftime("%b %d").replace(" 0", " "), days_elapsed=elapsed, days_in_month=days_in,
-                     earned=round(amount, 2), projected=round(amount * days_in / elapsed, 2),
+                     earned=round(amount, 2), projected=amount if flat_driver else round(amount * days_in / elapsed, 2),
                      change=round(s["score"] - prev["score"], 1) if prev else None)
             cur_rows.append({"mcleod_id": c, "driver": d["name"], "paid_miles": r["paid_miles"], "score": r["score"],
-                "idle_per_1k": r["idle_per_1k"], "rate_cpm": 0 if parked else r["cpm"], "earned_usd": "%.2f" % r["earned"],
-                "projected_usd": "%.2f" % r["projected"], "clean_weeks": "" if parked else r["streak"]["n"]})
+                "idle_per_1k": r["idle_per_1k"], "rate_cpm": r["cpm"], "earned_usd": "%.2f" % r["earned"],
+                "projected_usd": "%.2f" % r["projected"], "clean_weeks": r["streak"]["n"]})
         d[slot] = r
         for e in s["events"]:
             event_rows.append({"mcleod_id": c, "driver": d["name"], "month": month.strftime("%b %Y"), "date": e["date"],
