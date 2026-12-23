@@ -231,7 +231,7 @@ for c in codes:
             r["streak_blocked"] = c == decliner
             for kind, amt in (("MILE", r["bonus"]), ("STREAK", st), ("IMPROVED", imp)):
                 if amt > 0:
-                    payroll.append(["SHADOW", M.strftime("%Y-%m"), d["name"], c, kind, "%.2f" % amt])
+                    payroll.append([M.strftime("%B %Y"), d["name"], c, {"MILE": "Per-mile safety bonus", "STREAK": "Clean streak", "IMPROVED": "Most improved"}[kind], "%.2f" % amt])
             diff = abs(r["paid_miles"] - s["miles"]) > 0.15 * s["miles"]
             flag = []
             if parked: flag.append("Local driver: no bonus calculated.")
@@ -267,7 +267,13 @@ def write(name, rows, header=None):
         elif rows:
             w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
-write("payroll_%s_SHADOW.csv" % M.strftime("%Y-%m"), payroll, ["status", "month", "driver", "mcleod_id", "bonus_type", "amount"])
+# Payroll enters the pay in McLeod themselves: no pay codes or transaction dates here.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bonus-config.json")) as f:
+    SHADOW = json.load(f).get("shadow", True)
+total = sum(float(p[4]) for p in payroll)
+write("payroll_%s%s.csv" % (M.strftime("%Y-%m"), "_SHADOW" if SHADOW else ""),
+      payroll + [["Total", "", "", "", "%.2f" % total]] + ([["SHADOW (not payable)", "", "", "", ""]] if SHADOW else []),
+      ["Pay month", "Driver", "McLeod ID", "Bonus type", "Amount"])
 write("last_month.csv", sorted(last_rows, key=lambda r: -float(r["bonus_usd"])))
 write("current_month.csv", sorted(cur_rows, key=lambda r: -float(r["earned_usd"])))
 write("events.csv", event_rows) if event_rows else write("events.csv", [], ["mcleod_id", "driver", "month", "date", "time", "type", "place", "severity"])
@@ -278,7 +284,7 @@ write("recap_summary.csv", [{"month_name": M.strftime("%B %Y"), "month_key": M.s
     "improved_points": "%+.1f" % change[winner] if winner else "", "decline_driver": names[decliner] if decliner else "None",
     "decline_points": "%.1f" % change[decliner] if decliner else ""}])
 summary = {"month": M.strftime("%Y-%m"), "as_of": as_of.isoformat(), "drivers": len(last_rows),
-           "owed_total": round(sum(float(p[5]) for p in payroll), 2),
+           "owed_total": round(total, 2),
            "most_improved": winner and [names[winner], change[winner]],
            "biggest_decline": decliner and [names[decliner], change[decliner]], "flags": flags}
 with open(os.path.join(out, "summary.json"), "w") as f:
