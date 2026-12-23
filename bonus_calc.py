@@ -25,6 +25,7 @@ LOSS = {"following": "Following distance", "stop": "Stop signs", "lane": "Lane c
 TIERS = {"safety": [[0, 0], [94, 0.5], [97, 1.0]], "idle": [[0, 1], [10.01, 0.5], [20.01, 0]]}
 OWNER_OPS = {"CHEDA", "MONDA", "HOCJO", "IRZMA", "BAIRO", "SMITR2", "SMITR3", "HULWI", "HULWIL2"}
 EXCLUDE = OWNER_OPS | {"CALLI"}
+APU_PREFIX = "660"  # only idle in APU trucks (unit numbers starting 660) counts
 PARKED = {"WEHDA"}  # local driver, not paid per mile: show numbers, no money
 SITE = "https://charlesdcassity-bit.github.io/WLX-scorecard/"
 STREAK_PAY = IMPROVED_PAY = 100.0
@@ -89,6 +90,8 @@ for (key, _), e in events.items():
 
 idle = collections.Counter()
 for e in idle_raw.values():
+    if not str((e.get("vehicle") or {}).get("number") or "").startswith(APU_PREFIX):
+        continue
     drv = e.get("driver") or {}
     c = code(drv.get("driver_company_id"))
     day = local(e["start_time"]).date()
@@ -237,6 +240,9 @@ for c in codes:
             if parked: flag.append("Local driver: no bonus calculated.")
             if diff: flag.append("Paid miles (%d) differ from Motive miles (%d) by more than 15%%." % (r["paid_miles"], s["miles"]))
             if c == decliner: flag.append("Biggest decline (%.1f points): coaching conversation and 30-day plan." % change[c])
+            if not parked and any(abs(r["idle_per_1k"] - cut) <= 0.2 for cut in (10, 20)):
+                flag.append("Idle is within 0.2 of the %d hrs per 1,000 mi cutoff. Check before paying." % round(r["idle_per_1k"], -1))
+            if r["idle_hours"] == 0: flag.append("No idle counted in an APU truck.")
             if c == winner: flag.append("Most improved (+%.1f points)." % change[c])
             if st: flag.append("Clean streak winner.")
             last_rows.append({"mcleod_id": c, "driver": d["name"], "paid_miles": r["paid_miles"], "motive_miles": int(round(s["miles"])),

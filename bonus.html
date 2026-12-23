@@ -107,7 +107,7 @@
     var rows=[['Safety score',m.score.toFixed(1)]];
     if(m.change!==null&&m.change!==undefined)rows.push(['Change vs last month',signed(m.change)]);
     if(!d.parked)rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)]);
-    rows.push(['Idle time',idleText(m)]);
+    rows.push(['APU truck idle time',idleText(m)]);
     if(!d.parked)rows.push(['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Your bonus rate',cents(m.cpm)+' per mile',tone(m.cpm)],['Paid miles so far',m.paid_miles.toLocaleString()]);
     addRows(c,rows);
     if(d.parked)return;
@@ -135,14 +135,14 @@
     if(d.parked){
       var pr=[['Safety score',m.score.toFixed(1)]];
       if(m.change!==null)pr.push(['Change vs the month before',signed(m.change)]);
-      pr.push(['Idle time',idleText(m)]);
+      pr.push(['APU truck idle time',idleText(m)]);
       addRows(l,pr);return;
     }
     l.appendChild(el('div','big '+tone(m.total),money(m.total)));
     var p=el('div','sub');p.appendChild(el('span','tag '+(m.total>0?'ok':'bad'),m.total>0?'You would have earned a bonus':'No bonus this month'));l.appendChild(p);
     var rows=[['Per-mile bonus',money(m.bonus),tone(m.bonus)],['Clean-streak bonus',money(m.streak_bonus),tone(m.streak_bonus)],['Most improved bonus',money(m.improved_bonus),tone(m.improved_bonus)],['Safety score',m.score.toFixed(1)]];
     if(m.change!==null)rows.push(['Change vs the month before',signed(m.change)]);
-    rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)],['Idle time',idleText(m)],['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Paid miles',m.paid_miles.toLocaleString()]);
+    rows.push(['Safety rate',cents(m.safety_cpm)+' per mile',tone(m.safety_cpm)],['APU truck idle time',idleText(m)],['Share of bonus you keep',Math.round(m.idle_share*100)+'%'],['Paid miles',m.paid_miles.toLocaleString()]);
     addRows(l,rows);
     if(m.streak_blocked&&m.streak&&m.streak.earned)l.appendChild(el('div','tip','Your clean weeks do not count toward the bonus this month. Talk with your manager.'));
     if(m.improved){
@@ -197,7 +197,7 @@
       var t1=document.createElement('table');
       d.tiers.safety.forEach(function(t,i,arr){var tr=document.createElement('tr');var hi=i+1<arr.length?' to '+(arr[i+1][0]-0.1).toFixed(1):' and up';tr.appendChild(el('td',null,'Score '+t[0]+hi));tr.appendChild(el('td',tone(t[1]),cents(t[1])+' per mile'));t1.appendChild(tr)});
       ul.appendChild(t1);
-      ul.appendChild(el('p',null,'Idle hours per 1,000 miles decide how much of that rate you keep:'));
+      ul.appendChild(el('p',null,'Idle hours per 1,000 miles decide how much of that rate you keep. Only idle time in trucks with an APU (unit numbers starting 660) counts:'));
       var t2=document.createElement('table');
       d.tiers.idle.forEach(function(t,i,arr){var tr=document.createElement('tr');var lo=t[0]===0?'0':Math.floor(t[0]);var hi=i+1<arr.length?' to '+Math.floor(arr[i+1][0]):' and up';tr.appendChild(el('td',null,lo+hi+' hrs per 1,000 mi'));tr.appendChild(el('td',null,Math.round(t[1]*100)+'% of your rate'));t2.appendChild(tr)});
       ul.appendChild(t2);
