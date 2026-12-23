@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>My WLX bonus tracker</title>
+<style>
+  :root{--bg:#f4f6f8;--card:#fff;--ink:#14202b;--mut:#5b6b7a;--line:#dfe5ea;--ok:#1b7f4b;--warn:#a65b00;--bad:#b3261e;--brand:#12385c;--hi:#e8f1f8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{background:var(--brand);color:#fff;padding:16px 16px 14px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;font-size:13px;opacity:.85}
+  main{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+  .banner{background:#fff6e0;border:1px solid #f0d58a;color:#5e4500;border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+  .card h2{margin:0 0 2px;font-size:15px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .big{font-size:42px;font-weight:700;line-height:1.1;margin:6px 0 2px}
+  .sub{color:var(--mut);font-size:14px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+  .row:first-of-type{border-top:0}
+  .row b{white-space:nowrap}
+  .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+  .ok{background:#e3f4ea;color:var(--ok)} .warn{background:#fff1dc;color:var(--warn)} .bad{background:#fde8e6;color:var(--bad)}
+  .tip{background:var(--hi);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+  .ev{border-top:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ev:first-child{border-top:0}
+  .ev small{color:var(--mut);display:block}
+  button,.btn{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:9px;padding:8px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
+  .btn.primary{background:var(--brand);color:#fff}
+  .tabs{display:flex;gap:8px;margin:4px 0 8px}
+  .tabs button{flex:1}
+  .tabs button[aria-pressed="true"]{background:var(--brand);color:#fff}
+  .err{padding:30px 16px;text-align:center}
+  details{margin-top:8px} summary{cursor:pointer;font-weight:600}
+  table{border-collapse:collapse;width:100%;font-size:14px} td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}
+  .foot{color:var(--mut);font-size:13px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hello">My bonus tracker</h1>
+  <p id="asof"></p>
+</header>
+<main id="app"><div class="card"><p class="sub">Loading...</p></div></main>
+<script>
+(function(){
+  var app=document.getElementById('app');
+  var key=(new URLSearchParams(location.hash.slice(1)).get('k')||'').replace(/[^a-f0-9]/gi,'');
+  window.addEventListener('hashchange',function(){location.reload()});
+  function bytes(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++){a[i]=parseInt(h.substr(i*2,2),16)}return a}
+  function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))}
+  function loadDriver(){
+    return sha('id:'+key).then(function(h){
+      var id=Array.from(new Uint8Array(h).slice(0,16)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+      return fetch('b/'+id+'.json',{cache:'no-store'});
+    }).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(box){
+      return sha('enc:'+key)
+        .then(function(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])})
+        .then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(box.iv)},k,bytes(box.ct))})
+        .then(function(plain){return JSON.parse(new TextDecoder().decode(plain))});
+    });
+  }
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+  function money(n){return '$'+Number(n).toFixed(2)}
+  function cents(n){return (Math.round(n*100)/100)+'\u00a2'}
+  function fail(msg){app.textContent='';var c=el('div','card err');c.appendChild(el('h2',null,'Link problem'));c.appendChild(el('p',null,msg));app.appendChild(c)}
+  if(!key){fail('This page needs your personal link. Ask the office to text it to you again.');return}
+  Promise.all([
+    loadDriver(),
+    fetch('bonus-config.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})
+  ]).then(function(a){render(a[0],a[1]||{})}).catch(function(){fail('We could not find your tracker. Check that you used your full personal link, or ask the office to resend it.')});
+
+  function tierFor(list,v){var out=list[0];for(var i=0;i<list.length;i++){if(v>=list[i][0])out=list[i]}return out}
+  function nextSafety(tiers,score){for(var i=0;i<tiers.length;i++){if(tiers[i][0]>score)return tiers[i]}return null}
+
+  function render(d,cfg){
+    document.title='My WLX bonus tracker';
+    document.getElementById('hello').textContent=d.name+' \u2013 bonus tracker';
+    document.getElementById('asof').textContent='Updated '+d.updated+'. Data through '+d.as_of+'.';
+    app.textContent='';
+    if(cfg.shadow!==false){
+      app.appendChild(el('div','banner','Practice run: this is what you would have earned. Scores do not affect pay in 2026.'));
+    }
+    var tm=d.this_month,lm=d.last_month;
+
+    // this month card
+    var c=el('div','card');
+    c.appendChild(el('h2',null,tm.label+' so far'));
+    c.appendChild(el('div','big',money(tm.earned)));
+    c.appendChild(el('div','sub','Tracking to about '+money(tm.projected)+' for the full month if you keep this pace.'));
+    var rows=[
+      ['Safety score',tm.score.toFixed(1)],
+      ['Safety rate',cents(tm.safety_cpm)+' per mile'],
+      ['Idle time',tm.idle_per_1k.toFixed(1)+' hrs per 1,000 mi ('+tm.idle_hours.toFixed(1)+' hrs)'],
+      ['Share of bonus you keep',Math.round(tm.idle_share*100)+'%'],
+      ['Your bonus rate',cents(tm.cpm)+' per mile'],
+      ['Paid miles so far',tm.paid_miles.toLocaleString()]
+    ];
+    var wrap=el('div');
+    rows.forEach(function(r){var row=el('div','row');row.appendChild(el('span',null,r[0]));row.appendChild(el('b',null,r[1]));wrap.appendChild(row)});
+    c.appendChild(wrap);
+    // coaching tips
+    var ns=nextSafety(d.tiers.safety,tm.score);
+    var tip=el('div','tip');
+    var lines=[];
+    if(ns){lines.push('Safety: you need '+(ns[0]-tm.score).toFixed(1)+' more points to reach the '+cents(ns[1])+' per mile rate (score '+ns[0]+').')}
+    else{lines.push('Safety: you are at the top rate. Keep it clean.')}
+    if(tm.idle_share<1){
+      var target=tm.idle_share===0?20:10;
+      lines.push('Idle: get under '+target+' hrs per 1,000 miles to '+(tm.idle_share===0?'earn half of your bonus.':'keep all of your bonus.')+' You are at '+tm.idle_per_1k.toFixed(1)+'.');
+    }else{lines.push('Idle: you are in the top tier. Keep idle under 10 hrs per 1,000 miles.')}
+    lines.forEach(function(t){tip.appendChild(el('div',null,t))});
+    c.appendChild(tip);
+    app.appendChild(c);
+
+    // last month card
+    var l=el('div','card');
+    l.appendChild(el('h2',null,lm.label+' result'));
+    l.appendChild(el('div','big',money(lm.bonus)));
+    var tag=el('span','tag '+(lm.bonus>0?'ok':'warn'),lm.bonus>0?'You would have earned a bonus':'No bonus this month');
+    var p=el('div','sub');p.appendChild(tag);l.appendChild(p);
+    var lr=[['Safety score',lm.score.toFixed(1)],['Safety rate',cents(lm.safety_cpm)+' per mile'],['Idle time',lm.idle_per_1k.toFixed(1)+' hrs per 1,000 mi'],['Share of bonus you keep',Math.round(lm.idle_share*100)+'%'],['Paid miles',lm.paid_miles.toLocaleString()]];
+    var w2=el('div');lr.forEach(function(r){var row=el('div','row');row.appendChild(el('span',null,r[0]));row.appendChild(el('b',null,r[1]));w2.appendChild(row)});
+    l.appendChild(w2);app.appendChild(l);
+
+    // events + dispute
+    var ev=el('div','card');
+    ev.appendChild(el('h2',null,'Events counted against you'));
+    ev.appendChild(el('div','sub','See something that is wrong? Tap Dispute and send us a quick message. Send it as soon as you see it.'));
+    var tabs=el('div','tabs');
+    var bT=el('button',null,tm.label);bT.setAttribute('aria-pressed','true');
+    var bL=el('button',null,lm.label);bL.setAttribute('aria-pressed','false');
+    tabs.appendChild(bT);tabs.appendChild(bL);ev.appendChild(tabs);
+    var list=el('div');ev.appendChild(list);
+    function show(which){
+      var m=which==='t'?tm:lm;
+      bT.setAttribute('aria-pressed',which==='t');bL.setAttribute('aria-pressed',which!=='t');
+      list.textContent='';
+      if(!m.events.length){list.appendChild(el('p','sub','No counted events. Nice work.'));return}
+      m.events.forEach(function(e){
+        var row=el('div','ev');var left=el('div');
+        left.appendChild(el('b',null,e.type+(e.sev?' ('+e.sev+')':'')));
+        left.appendChild(el('small',null,e.date+(e.time?' at '+e.time:'')+(e.place?' \u2022 '+e.place:'')));
+        row.appendChild(left);
+        row.appendChild(disputeLink('Dispute',d,cfg,e.type+' on '+e.date+(e.time?' at '+e.time:'')));
+        list.appendChild(row);
+      });
+    }
+    bT.onclick=function(){show('t')};bL.onclick=function(){show('l')};show('t');
+    var gen=el('div');gen.style.marginTop='10px';
+    gen.appendChild(disputeLink('Something else is wrong with my numbers',d,cfg,'my miles, idle time or score'));
+    ev.appendChild(gen);
+    if(!cfg.dispute_sms&&!cfg.dispute_email){ev.appendChild(el('div','tip','To dispute, tell your dispatcher or call the office and give them the date and event.'))}
+    app.appendChild(ev);
+
+    // how it works
+    var how=el('div','card');
+    how.appendChild(el('h2',null,'How the bonus works'));
+    var dt=document.createElement('details');dt.open=true;
+    dt.appendChild(el('summary',null,'Two things set your rate'));
+    var ul=el('div');ul.style.marginTop='8px';
+    ul.appendChild(el('p',null,'1. Safety rate. Your safety score for the month sets a cents-per-mile rate:'));
+    var t1=document.createElement('table');
+    d.tiers.safety.forEach(function(t,i,arr){var tr=document.createElement('tr');var hi=i+1<arr.length?' to '+(arr[i+1][0]-0.1).toFixed(1):' and up';tr.appendChild(el('td',null,'Score '+t[0]+hi));tr.appendChild(el('td',null,cents(t[1])+' per mile'));t1.appendChild(tr)});
+    ul.appendChild(t1);
+    ul.appendChild(el('p',null,'2. Idle share. Idle hours per 1,000 miles decide how much of that rate you keep:'));
+    var t2=document.createElement('table');
+    d.tiers.idle.forEach(function(t,i,arr){var tr=document.createElement('tr');var lo=t[0]===0?'0':Math.floor(t[0]);var hi=i+1<arr.length?' to '+Math.floor(arr[i+1][0]):' and up';tr.appendChild(el('td',null,lo+hi+' hrs per 1,000 mi'));tr.appendChild(el('td',null,Math.round(t[1]*100)+'% of your rate'));t2.appendChild(tr)});
+    ul.appendChild(t2);
+    ul.appendChild(el('p','sub','Your bonus is your final rate times the miles you were paid for in the month. Events your fleet manager dismissed in Motive are not counted.'));
+    dt.appendChild(ul);how.appendChild(dt);app.appendChild(how);
+
+    var f=el('div','foot');
+    var a=document.createElement('a');a.href=d.scoreboard_url;a.textContent='See the driver scoreboard';f.appendChild(a);
+    app.appendChild(f);
+  }
+
+  function disputeLink(label,d,cfg,what){
+    var body='Dispute from '+d.name+': '+what+'. Reason: ';
+    var href='',cls='btn';
+    if(cfg.dispute_sms){href='sms:'+cfg.dispute_sms+'?&body='+encodeURIComponent(body)}
+    else if(cfg.dispute_email){href='mailto:'+cfg.dispute_email+'?subject='+encodeURIComponent('WLX bonus dispute - '+d.name)+'&body='+encodeURIComponent(body)}
+    var a=document.createElement(href?'a':'button');
+    a.className=cls;a.textContent=label;
+    if(href){a.href=href}else{a.onclick=function(){alert('Tell your dispatcher or call the office. Give them this: '+what)}}
+    return a;
+  }
+})();
+</script>
+</body>
+</html>
