@@ -270,7 +270,13 @@ def write(name, rows, header=None):
 write("payroll_%s_SHADOW.csv" % M.strftime("%Y-%m"), payroll, ["status", "month", "driver", "mcleod_id", "bonus_type", "amount"])
 write("last_month.csv", sorted(last_rows, key=lambda r: -float(r["bonus_usd"])))
 write("current_month.csv", sorted(cur_rows, key=lambda r: -float(r["earned_usd"])))
-write("events.csv", event_rows)
+write("events.csv", event_rows) if event_rows else write("events.csv", [], ["mcleod_id", "driver", "month", "date", "time", "type", "place", "severity"])
+won = [r["driver"] for r in last_rows if float(r["streak_usd"]) > 0]
+write("recap_summary.csv", [{"month_name": M.strftime("%B %Y"), "month_key": M.strftime("%b %Y"), "pay_in": as_of.strftime("%B"),
+    "current_name": as_of.strftime("%B %Y"), "current_key": as_of.strftime("%b %Y"), "through": "%s %d" % (as_of.strftime("%b"), as_of.day),
+    "streak_winners": ", ".join(won) or "None", "improved_driver": names[winner] if winner else "None",
+    "improved_points": "%+.1f" % change[winner] if winner else "", "decline_driver": names[decliner] if decliner else "None",
+    "decline_points": "%.1f" % change[decliner] if decliner else ""}])
 summary = {"month": M.strftime("%Y-%m"), "as_of": as_of.isoformat(), "drivers": len(last_rows),
            "owed_total": round(sum(float(p[5]) for p in payroll), 2),
            "most_improved": winner and [names[winner], change[winner]],
