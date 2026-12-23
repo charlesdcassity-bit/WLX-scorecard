@@ -36,6 +36,8 @@
   details{margin-top:8px} summary{cursor:pointer;font-weight:600}
   table{border-collapse:collapse;width:100%;font-size:14px} td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}
   .foot{color:var(--mut);font-size:13px;margin-top:18px;text-align:center}
+  .pos{color:#1b7f4b}.neg{color:#b3261e}.big.pos,.big.neg{font-weight:800}
+  .tag.bad{background:#fbe9e7;color:#b3261e}
 </style>
 </head>
 <body>
@@ -64,7 +66,10 @@
   }
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
   function money(n){return '$'+Number(n).toFixed(2)}
-  function cents(n){return (Math.round(n*100)/100)+'\u00a2'}
+  function cents(n){var v=Math.round(n*100)/10000,t=v.toFixed(4).replace(/0+$/,'');var i=t.indexOf('.');while(t.length-i-1<2)t+='0';return '$'+t}
+  function tone(v){return v>0?'pos':'neg'}
+  // builds an element from text and [amount-text, value] pieces, coloring the amounts
+  function rich(tag,cls,parts){var e=el(tag,cls);parts.forEach(function(p){e.appendChild(typeof p==='string'?document.createTextNode(p):el('span',tone(p[1]),p[0]))});return e}
   function fail(msg){app.textContent='';var c=el('div','card err');c.appendChild(el('h2',null,'Link problem'));c.appendChild(el('p',null,msg));app.appendChild(c)}
   if(!key){fail('This page needs your personal link. Ask the office to text it to you again.');return}
   Promise.all([
@@ -88,41 +93,41 @@
     // this month card
     var c=el('div','card');
     c.appendChild(el('h2',null,tm.label+' so far'));
-    c.appendChild(el('div','big',money(tm.earned)));
-    c.appendChild(el('div','sub','Tracking to about '+money(tm.projected)+' for the full month if you keep this pace.'));
+    c.appendChild(el('div','big '+tone(tm.earned),money(tm.earned)));
+    c.appendChild(rich('div','sub',['Tracking to about ',[money(tm.projected),tm.projected],' for the full month if you keep this pace.']));
     var rows=[
       ['Safety score',tm.score.toFixed(1)],
-      ['Safety rate',cents(tm.safety_cpm)+' per mile'],
+      ['Safety rate',cents(tm.safety_cpm)+' per mile',tone(tm.safety_cpm)],
       ['Idle time',tm.idle_per_1k.toFixed(1)+' hrs per 1,000 mi ('+tm.idle_hours.toFixed(1)+' hrs)'],
       ['Share of bonus you keep',Math.round(tm.idle_share*100)+'%'],
-      ['Your bonus rate',cents(tm.cpm)+' per mile'],
+      ['Your bonus rate',cents(tm.cpm)+' per mile',tone(tm.cpm)],
       ['Paid miles so far',tm.paid_miles.toLocaleString()]
     ];
     var wrap=el('div');
-    rows.forEach(function(r){var row=el('div','row');row.appendChild(el('span',null,r[0]));row.appendChild(el('b',null,r[1]));wrap.appendChild(row)});
+    rows.forEach(function(r){var row=el('div','row');row.appendChild(el('span',null,r[0]));row.appendChild(el('b',r[2]||null,r[1]));wrap.appendChild(row)});
     c.appendChild(wrap);
     // coaching tips
     var ns=nextSafety(d.tiers.safety,tm.score);
     var tip=el('div','tip');
     var lines=[];
-    if(ns){lines.push('Safety: you need '+(ns[0]-tm.score).toFixed(1)+' more points to reach the '+cents(ns[1])+' per mile rate (score '+ns[0]+').')}
+    if(ns){lines.push(['Safety: you need '+(ns[0]-tm.score).toFixed(1)+' more points to reach the ',[cents(ns[1])+' per mile',ns[1]],' rate (score '+ns[0]+').'])}
     else{lines.push('Safety: you are at the top rate. Keep it clean.')}
     if(tm.idle_share<1){
       var target=tm.idle_share===0?20:10;
       lines.push('Idle: get under '+target+' hrs per 1,000 miles to '+(tm.idle_share===0?'earn half of your bonus.':'keep all of your bonus.')+' You are at '+tm.idle_per_1k.toFixed(1)+'.');
     }else{lines.push('Idle: you are in the top tier. Keep idle under 10 hrs per 1,000 miles.')}
-    lines.forEach(function(t){tip.appendChild(el('div',null,t))});
+    lines.forEach(function(t){tip.appendChild(rich('div',null,[].concat(typeof t==='string'?[t]:t)))});
     c.appendChild(tip);
     app.appendChild(c);
 
     // last month card
     var l=el('div','card');
     l.appendChild(el('h2',null,lm.label+' result'));
-    l.appendChild(el('div','big',money(lm.bonus)));
-    var tag=el('span','tag '+(lm.bonus>0?'ok':'warn'),lm.bonus>0?'You would have earned a bonus':'No bonus this month');
+    l.appendChild(el('div','big '+tone(lm.bonus),money(lm.bonus)));
+    var tag=el('span','tag '+(lm.bonus>0?'ok':'bad'),lm.bonus>0?'You would have earned a bonus':'No bonus this month');
     var p=el('div','sub');p.appendChild(tag);l.appendChild(p);
-    var lr=[['Safety score',lm.score.toFixed(1)],['Safety rate',cents(lm.safety_cpm)+' per mile'],['Idle time',lm.idle_per_1k.toFixed(1)+' hrs per 1,000 mi'],['Share of bonus you keep',Math.round(lm.idle_share*100)+'%'],['Paid miles',lm.paid_miles.toLocaleString()]];
-    var w2=el('div');lr.forEach(function(r){var row=el('div','row');row.appendChild(el('span',null,r[0]));row.appendChild(el('b',null,r[1]));w2.appendChild(row)});
+    var lr=[['Safety score',lm.score.toFixed(1)],['Safety rate',cents(lm.safety_cpm)+' per mile',tone(lm.safety_cpm)],['Idle time',lm.idle_per_1k.toFixed(1)+' hrs per 1,000 mi'],['Share of bonus you keep',Math.round(lm.idle_share*100)+'%'],['Paid miles',lm.paid_miles.toLocaleString()]];
+    var w2=el('div');lr.forEach(function(r){var row=el('div','row');row.appendChild(el('span',null,r[0]));row.appendChild(el('b',r[2]||null,r[1]));w2.appendChild(row)});
     l.appendChild(w2);app.appendChild(l);
 
     // events + dispute
@@ -161,9 +166,9 @@
     var dt=document.createElement('details');dt.open=true;
     dt.appendChild(el('summary',null,'Two things set your rate'));
     var ul=el('div');ul.style.marginTop='8px';
-    ul.appendChild(el('p',null,'1. Safety rate. Your safety score for the month sets a cents-per-mile rate:'));
+    ul.appendChild(el('p',null,'1. Safety rate. Your safety score for the month sets a per-mile rate:'));
     var t1=document.createElement('table');
-    d.tiers.safety.forEach(function(t,i,arr){var tr=document.createElement('tr');var hi=i+1<arr.length?' to '+(arr[i+1][0]-0.1).toFixed(1):' and up';tr.appendChild(el('td',null,'Score '+t[0]+hi));tr.appendChild(el('td',null,cents(t[1])+' per mile'));t1.appendChild(tr)});
+    d.tiers.safety.forEach(function(t,i,arr){var tr=document.createElement('tr');var hi=i+1<arr.length?' to '+(arr[i+1][0]-0.1).toFixed(1):' and up';tr.appendChild(el('td',null,'Score '+t[0]+hi));tr.appendChild(el('td',tone(t[1]),cents(t[1])+' per mile'));t1.appendChild(tr)});
     ul.appendChild(t1);
     ul.appendChild(el('p',null,'2. Idle share. Idle hours per 1,000 miles decide how much of that rate you keep:'));
     var t2=document.createElement('table');
