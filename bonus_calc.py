@@ -29,7 +29,8 @@ OWNER_OPS = {"CHEDA", "MONDA", "HOCJO", "IRZMA", "BAIRO", "SMITR2", "SMITR3", "H
 EXCLUDE = OWNER_OPS | {"CALLI"}
 APU_PREFIX = "660"  # only idle in APU trucks (unit numbers starting 660) counts
 # Local driver, paid per trip: flat monthly amount by safety tier, nothing tied to miles dispatched,
-# no idle rule, clean week = no events and FLAT_DAYS+ driving days, no 2,000-mile minimum.
+# no idle rule, clean week = no events and FLAT_DAYS+ driving days, not eligible for most improved,
+# no 2,000-mile minimum for biggest decline.
 FLAT = {"WEHDA"}
 FLAT_TIERS = [[0, 0], [94, 20], [97, 40]]
 FLAT_DAYS = 3
@@ -219,7 +220,7 @@ both = [c for c in codes if S[c][PREV] and S[c][M]
 change = {c: round(S[c][M]["score"] - S[c][PREV]["score"], 1) for c in both}
 drops = [c for c in both if change[c] < 0]
 decliner = min(drops, key=lambda c: (change[c], S[c][M]["score"])) if drops else None
-gains = [c for c in both if c != decliner and change[c] > 0 and S[c][M]["score"] >= 94]
+gains = [c for c in both if c not in FLAT and c != decliner and change[c] > 0 and S[c][M]["score"] >= 94]  # FLAT drivers cannot win
 winner = max(gains, key=lambda c: (change[c], S[c][M]["score"])) if gains else None
 
 os.makedirs(os.path.join(out, "drivers"), exist_ok=True)
