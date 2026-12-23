@@ -52,6 +52,34 @@
   var app=document.getElementById('app');
   var key=(new URLSearchParams(location.hash.slice(1)).get('k')||'').replace(/[^a-f0-9]/gi,'');
   window.addEventListener('hashchange',function(){location.reload()});
+
+  // Usage counting (GoatCounter). Only the McLeod ID is ever passed in. Add &t=1 to a link to skip counting.
+  var isTest=[location.hash.slice(1),location.search.slice(1)].some(function(q){return new URLSearchParams(q).get('t')==='1'});
+  // GoatCounter reports the query string, so drop any before its script loads.
+  if(location.search)history.replaceState(null,'',location.pathname+location.hash);
+  var driverId='',queue=[];
+  function flush(){
+    if(!window.goatcounter||!window.goatcounter.count)return;
+    while(queue.length){try{window.goatcounter.count(queue.shift())}catch(e){}}
+  }
+  function track(name,isEvent){
+    if(isTest||!driverId)return;
+    var path=(isEvent?'':'/')+name+'/'+driverId;
+    queue.push({path:path,title:driverId,event:isEvent});
+    flush();
+  }
+  function startCounting(id){
+    if(isTest||!/^[A-Za-z0-9]{1,12}$/.test(id||''))return;
+    driverId=id;
+    var g=document.createElement('script');
+    g.async=true;g.src='https://gc.zgo.at/count.v5.js';g.crossOrigin='anonymous';
+    g.integrity='sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
+    g.setAttribute('data-goatcounter','https://wlx.goatcounter.com/count');
+    g.setAttribute('data-goatcounter-settings','{"no_onload":true}');
+    g.onload=flush;
+    document.head.appendChild(g);
+    track('open',false);
+  }
   function bytes(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++){a[i]=parseInt(h.substr(i*2,2),16)}return a}
   function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))}
   function loadDriver(){
@@ -76,7 +104,7 @@
   Promise.all([
     loadDriver(),
     fetch('bonus-config.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})
-  ]).then(function(a){render(a[0],a[1]||{})}).catch(function(){fail('We could not find your tracker. Check that you used your full personal link, or ask the office to resend it.')});
+  ]).then(function(a){render(a[0],a[1]||{});try{startCounting(a[0].id)}catch(e){}}).catch(function(){fail('We could not find your tracker. Check that you used your full personal link, or ask the office to resend it.')});
 
   function tierFor(list,v){var out=list[0];for(var i=0;i<list.length;i++){if(v>=list[i][0])out=list[i]}return out}
   function nextSafety(tiers,score){for(var i=0;i<tiers.length;i++){if(tiers[i][0]>score)return tiers[i]}return null}
@@ -188,7 +216,7 @@
       if(!m.events.length){list.appendChild(el('p','sub','No counted events. Nice work.'));return}
       m.events.forEach(function(e){list.appendChild(eventRow(e,d,cfg))});
     }
-    months.forEach(function(m,i){var b=el('button',null,m.label);b.onclick=function(){show(i)};buttons.push(b);tabs.appendChild(b)});
+    months.forEach(function(m,i){var b=el('button',null,m.label);b.onclick=function(){show(i);track(m===tm?'tab-this-month':'tab-last-month',true)};buttons.push(b);tabs.appendChild(b)});
     ev.appendChild(tabs);ev.appendChild(list);
     if(months.length)show(0);
     var gen=el('div');gen.style.marginTop='10px';
@@ -228,6 +256,7 @@
     var f=el('div','foot');
     var a=document.createElement('a');a.href=d.scoreboard_url;a.textContent='See the driver scoreboard';f.appendChild(a);
     app.appendChild(f);
+    app.appendChild(el('div','foot','We count when you open this page, switch months or tap Dispute, using only your driver ID.'));
   }
 
   function disputeLink(label,d,cfg,what){
@@ -237,7 +266,8 @@
     else if(cfg.dispute_email){href='mailto:'+cfg.dispute_email+'?subject='+encodeURIComponent('WLX bonus dispute - '+d.name)+'&body='+encodeURIComponent(body)}
     var a=document.createElement(href?'a':'button');
     a.className=cls;a.textContent=label;
-    if(href){a.href=href}else{a.onclick=function(){alert('Tell your dispatcher or call the office. Give them this: '+what)}}
+    if(href){a.href=href}
+    a.addEventListener('click',function(){track('dispute',true);if(!href)alert('Tell your dispatcher or call the office. Give them this: '+what)});
     return a;
   }
 })();

@@ -233,7 +233,7 @@ for c in codes:
         flags.append("%s has no Motive miles" % c)
         continue
     flat_driver = c in FLAT
-    d = {"name": names[c], "as_of": as_of.isoformat(), "updated": dt.datetime.now(TZ).date().isoformat(),
+    d = {"id": c, "name": names[c], "as_of": as_of.isoformat(), "updated": dt.datetime.now(TZ).date().isoformat(),
          "scoreboard_url": SITE, "tiers": TIERS, "flat": flat_driver, "flat_tiers": FLAT_TIERS, "flat_days": FLAT_DAYS}
     for month, slot in ((M, "last_month"), (CUR, "this_month")):
         s = S[c][month]
