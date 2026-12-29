@@ -1,9 +1,9 @@
 {
  "sample": false,
  "title": "WLX driver safety leaderboard",
- "period": "Nov 21 to Dec 20, 2026",
- "updated": "2026-12-22",
- "as_of": "2026-12-20",
+ "period": "Nov 28 to Dec 27, 2026",
+ "updated": "2026-12-29",
+ "as_of": "2026-12-27",
  "min_miles": 1000,
  "components": [
   {
@@ -35,17 +35,80 @@
  "drivers": [
   {
    "name": "Paul G.",
-   "miles": 10105,
+   "miles": 11801,
    "rates": {
     "following": 0.0,
     "stop": 0.0,
     "lane": 0.0,
     "braking": 0.0,
-    "speeding": 0.099
+    "speeding": 0.0
    },
    "days_since_event": 30,
    "clean_week": true,
-   "score_prior": 98.0,
+   "score_prior": 99.0,
+   "counts": {
+    "following": 0,
+    "stop": 0,
+    "lane": 0,
+    "braking": 0,
+    "speeding": 0
+   }
+  },
+  {
+   "name": "Jonathon M.",
+   "miles": 10846,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.0,
+    "lane": 0.0,
+    "braking": 0.092,
+    "speeding": 0.0
+   },
+   "days_since_event": 22,
+   "clean_week": true,
+   "score_prior": 96.9,
+   "counts": {
+    "following": 0,
+    "stop": 0,
+    "lane": 0,
+    "braking": 1,
+    "speeding": 0
+   }
+  },
+  {
+   "name": "Tyler B.",
+   "miles": 10439,
+   "rates": {
+    "following": 0.096,
+    "stop": 0.0,
+    "lane": 0.0,
+    "braking": 0.192,
+    "speeding": 0.575
+   },
+   "days_since_event": 1,
+   "clean_week": false,
+   "score_prior": 88.2,
+   "counts": {
+    "following": 1,
+    "stop": 0,
+    "lane": 0,
+    "braking": 2,
+    "speeding": 6
+   }
+  },
+  {
+   "name": "John V.",
+   "miles": 10005,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.0,
+    "lane": 0.0,
+    "braking": 0.0,
+    "speeding": 0.1
+   },
+   "days_since_event": 30,
+   "clean_week": true,
+   "score_prior": 100.0,
    "counts": {
     "following": 0,
     "stop": 0,
@@ -56,15 +119,15 @@
   },
   {
    "name": "John D.",
-   "miles": 10010,
+   "miles": 9830,
    "rates": {
     "following": 0.0,
     "stop": 0.0,
-    "lane": 0.1,
+    "lane": 0.102,
     "braking": 0.0,
     "speeding": 0.0
    },
-   "days_since_event": 14,
+   "days_since_event": 21,
    "clean_week": true,
    "score_prior": 100.0,
    "counts": {
@@ -76,186 +139,18 @@
    }
   },
   {
-   "name": "Tyler B.",
-   "miles": 9790,
-   "rates": {
-    "following": 0.102,
-    "stop": 0.0,
-    "lane": 0.0,
-    "braking": 0.102,
-    "speeding": 0.613
-   },
-   "days_since_event": 7,
-   "clean_week": true,
-   "score_prior": 87.6,
-   "counts": {
-    "following": 1,
-    "stop": 0,
-    "lane": 0,
-    "braking": 1,
-    "speeding": 6
-   }
-  },
-  {
-   "name": "Kevin B.",
-   "miles": 9313,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.107,
-    "lane": 0.0,
-    "braking": 0.0,
-    "speeding": 0.322
-   },
-   "days_since_event": 27,
-   "clean_week": true,
-   "score_prior": 91.9,
-   "counts": {
-    "following": 0,
-    "stop": 1,
-    "lane": 0,
-    "braking": 0,
-    "speeding": 3
-   }
-  },
-  {
-   "name": "Justin W.",
-   "miles": 9230,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.0,
-    "lane": 0.217,
-    "braking": 0.108,
-    "speeding": 1.083
-   },
-   "days_since_event": 2,
-   "clean_week": false,
-   "score_prior": 96.5,
-   "counts": {
-    "following": 0,
-    "stop": 0,
-    "lane": 2,
-    "braking": 1,
-    "speeding": 10
-   }
-  },
-  {
-   "name": "William B.",
-   "miles": 9127,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.11,
-    "lane": 0.0,
-    "braking": 0.219,
-    "speeding": 0.0
-   },
-   "days_since_event": 0,
-   "clean_week": false,
-   "score_prior": 93.4,
-   "counts": {
-    "following": 0,
-    "stop": 1,
-    "lane": 0,
-    "braking": 2,
-    "speeding": 0
-   }
-  },
-  {
-   "name": "Jonathon M.",
-   "miles": 8982,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.0,
-    "lane": 0.0,
-    "braking": 0.111,
-    "speeding": 0.0
-   },
-   "days_since_event": 15,
-   "clean_week": true,
-   "score_prior": 97.6,
-   "counts": {
-    "following": 0,
-    "stop": 0,
-    "lane": 0,
-    "braking": 1,
-    "speeding": 0
-   }
-  },
-  {
-   "name": "John V.",
-   "miles": 8770,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.0,
-    "lane": 0.0,
-    "braking": 0.0,
-    "speeding": 0.114
-   },
-   "days_since_event": 30,
-   "clean_week": true,
-   "score_prior": 90.3,
-   "counts": {
-    "following": 0,
-    "stop": 0,
-    "lane": 0,
-    "braking": 0,
-    "speeding": 1
-   }
-  },
-  {
-   "name": "Benjamin R.",
-   "miles": 8202,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.0,
-    "lane": 0.0,
-    "braking": 0.0,
-    "speeding": 0.366
-   },
-   "days_since_event": 12,
-   "clean_week": true,
-   "score_prior": 95.6,
-   "counts": {
-    "following": 0,
-    "stop": 0,
-    "lane": 0,
-    "braking": 0,
-    "speeding": 3
-   }
-  },
-  {
-   "name": "Troy D.",
-   "miles": 8073,
-   "rates": {
-    "following": 0.0,
-    "stop": 0.0,
-    "lane": 0.619,
-    "braking": 0.619,
-    "speeding": 2.354
-   },
-   "days_since_event": 4,
-   "clean_week": false,
-   "score_prior": 63.9,
-   "counts": {
-    "following": 0,
-    "stop": 0,
-    "lane": 5,
-    "braking": 5,
-    "speeding": 19
-   }
-  },
-  {
    "name": "Teri M.",
-   "miles": 7636,
+   "miles": 8871,
    "rates": {
-    "following": 0.131,
-    "stop": 0.131,
+    "following": 0.113,
+    "stop": 0.113,
     "lane": 0.0,
     "braking": 0.0,
-    "speeding": 0.262
+    "speeding": 0.225
    },
-   "days_since_event": 6,
-   "clean_week": false,
-   "score_prior": 86.6,
+   "days_since_event": 13,
+   "clean_week": true,
+   "score_prior": 81.2,
    "counts": {
     "following": 1,
     "stop": 1,
@@ -265,18 +160,102 @@
    }
   },
   {
-   "name": "Jeffrey D.",
-   "miles": 7543,
+   "name": "William B.",
+   "miles": 8684,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.115,
+    "lane": 0.0,
+    "braking": 0.115,
+    "speeding": 0.0
+   },
+   "days_since_event": 7,
+   "clean_week": true,
+   "score_prior": 90.4,
+   "counts": {
+    "following": 0,
+    "stop": 1,
+    "lane": 0,
+    "braking": 1,
+    "speeding": 0
+   }
+  },
+  {
+   "name": "Justin W.",
+   "miles": 8658,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.0,
+    "lane": 0.231,
+    "braking": 0.116,
+    "speeding": 1.155
+   },
+   "days_since_event": 6,
+   "clean_week": false,
+   "score_prior": 96.0,
+   "counts": {
+    "following": 0,
+    "stop": 0,
+    "lane": 2,
+    "braking": 1,
+    "speeding": 10
+   }
+  },
+  {
+   "name": "Kevin B.",
+   "miles": 8269,
    "rates": {
     "following": 0.0,
     "stop": 0.0,
     "lane": 0.0,
-    "braking": 0.265,
+    "braking": 0.0,
+    "speeding": 0.484
+   },
+   "days_since_event": 30,
+   "clean_week": true,
+   "score_prior": 93.3,
+   "counts": {
+    "following": 0,
+    "stop": 0,
+    "lane": 0,
+    "braking": 0,
+    "speeding": 4
+   }
+  },
+  {
+   "name": "Troy D.",
+   "miles": 8197,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.0,
+    "lane": 0.61,
+    "braking": 0.488,
+    "speeding": 2.806
+   },
+   "days_since_event": 4,
+   "clean_week": false,
+   "score_prior": 74.0,
+   "counts": {
+    "following": 0,
+    "stop": 0,
+    "lane": 5,
+    "braking": 4,
+    "speeding": 23
+   }
+  },
+  {
+   "name": "Jeffrey D.",
+   "miles": 7620,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.0,
+    "lane": 0.0,
+    "braking": 0.262,
     "speeding": 0.0
    },
-   "days_since_event": 5,
-   "clean_week": false,
-   "score_prior": 96.2,
+   "days_since_event": 12,
+   "clean_week": true,
+   "score_prior": 95.6,
    "counts": {
     "following": 0,
     "stop": 0,
@@ -286,45 +265,45 @@
    }
   },
   {
-   "name": "Jason P.",
-   "miles": 6974,
+   "name": "Benjamin R.",
+   "miles": 7477,
    "rates": {
     "following": 0.0,
-    "stop": 0.143,
+    "stop": 0.0,
     "lane": 0.0,
-    "braking": 0.143,
-    "speeding": 1.004
+    "braking": 0.134,
+    "speeding": 0.401
    },
-   "days_since_event": 2,
+   "days_since_event": 6,
    "clean_week": false,
-   "score_prior": 93.3,
+   "score_prior": 98.1,
    "counts": {
     "following": 0,
-    "stop": 1,
+    "stop": 0,
     "lane": 0,
     "braking": 1,
-    "speeding": 7
+    "speeding": 3
    }
   },
   {
    "name": "Cody P.",
-   "miles": 6500,
+   "miles": 7274,
    "rates": {
     "following": 0.0,
-    "stop": 0.154,
+    "stop": 0.137,
     "lane": 0.0,
     "braking": 0.0,
-    "speeding": 1.077
+    "speeding": 1.1
    },
-   "days_since_event": 8,
+   "days_since_event": 15,
    "clean_week": true,
-   "score_prior": 85.8,
+   "score_prior": 83.3,
    "counts": {
     "following": 0,
     "stop": 1,
     "lane": 0,
     "braking": 0,
-    "speeding": 7
+    "speeding": 8
    }
   },
   {
@@ -337,9 +316,9 @@
     "braking": 0.0,
     "speeding": 0.468
    },
-   "days_since_event": 5,
-   "clean_week": false,
-   "score_prior": 88.1,
+   "days_since_event": 12,
+   "clean_week": true,
+   "score_prior": 84.3,
    "counts": {
     "following": 0,
     "stop": 2,
@@ -350,28 +329,49 @@
   },
   {
    "name": "John M.",
-   "miles": 5086,
+   "miles": 5861,
    "rates": {
-    "following": 0.59,
+    "following": 0.512,
     "stop": 0.0,
-    "lane": 0.197,
+    "lane": 0.171,
     "braking": 0.0,
-    "speeding": 0.393
+    "speeding": 0.512
    },
-   "days_since_event": 2,
-   "clean_week": false,
-   "score_prior": 77.5,
+   "days_since_event": 9,
+   "clean_week": true,
+   "score_prior": 81.0,
    "counts": {
     "following": 3,
     "stop": 0,
     "lane": 1,
     "braking": 0,
-    "speeding": 2
+    "speeding": 3
+   }
+  },
+  {
+   "name": "Jason P.",
+   "miles": 5517,
+   "rates": {
+    "following": 0.0,
+    "stop": 0.181,
+    "lane": 0.0,
+    "braking": 0.181,
+    "speeding": 1.088
+   },
+   "days_since_event": 9,
+   "clean_week": true,
+   "score_prior": 92.2,
+   "counts": {
+    "following": 0,
+    "stop": 1,
+    "lane": 0,
+    "braking": 1,
+    "speeding": 6
    }
   },
   {
    "name": "David W.",
-   "miles": 2763,
+   "miles": 3300,
    "rates": {
     "following": 0.0,
     "stop": 0.0,
@@ -381,7 +381,7 @@
    },
    "days_since_event": 30,
    "clean_week": true,
-   "score_prior": 95.3,
+   "score_prior": 96.5,
    "counts": {
     "following": 0,
     "stop": 0,
